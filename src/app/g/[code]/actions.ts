@@ -10,7 +10,12 @@ import { UUID_RE } from "@/lib/navigation";
 import { sourceDepuis } from "@/lib/publications";
 import { ouvrirPaiement } from "@/lib/paiements";
 
-export type EtatReservation = { erreur?: string; erreurs?: Record<string, string> } | null;
+export type EtatReservation = {
+  erreur?: string;
+  erreurs?: Record<string, string>;
+  // Renvoyées pour réafficher la saisie : React 19 vide le formulaire après l'action.
+  valeurs?: { prenom: string; email: string; telephone: string; creneau_id: string; quantite: number };
+} | null;
 
 const MESSAGES: Record<string, string> = {
   stock_insuffisant: "Il ne reste plus assez de box disponibles. Réduisez la quantité ou réessayez plus tard.",
@@ -39,14 +44,17 @@ export async function reserver(_: EtatReservation, fd: FormData): Promise<EtatRe
   if (!tel) erreurs.telephone = "Indiquez un numéro de téléphone valide.";
   if (!UUID_RE.test(creneau)) erreurs.creneau_id = "Choisissez un créneau de retrait.";
   if (!Number.isInteger(quantite) || quantite < 1) erreurs.quantite = "Quantité invalide.";
-  if (Object.keys(erreurs).length) return { erreur: "Certaines informations sont à corriger.", erreurs };
+
+  const valeurs = { prenom, email, telephone: nettoyer(fd.get("telephone"), 30), creneau_id: creneau, quantite };
+  const echec = (e: Exclude<EtatReservation, null>): EtatReservation => ({ ...e, valeurs });
+  if (Object.keys(erreurs).length) return echec({ erreur: "Certaines informations sont à corriger.", erreurs });
 
   const admin = createAdminClient();
   const h = await headers();
   const ip = (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "inconnue").trim();
   const ipHash = createHash("sha256").update(env.rateLimitSalt + ip).digest("hex").slice(0, 32);
   const { data: ok } = await admin.rpc("consommer_quota", { p_cle: `reservation:${ipHash}`, p_max: 10, p_fenetre_secondes: 600 });
-  if (ok === false) return { erreur: "Trop de tentatives depuis cet appareil. Réessayez dans quelques minutes." };
+  if (ok === false) return echec({ erreur: "Trop de tentatives depuis cet appareil. Réessayez dans quelques minutes." });
 
   const { data, error } = await admin.rpc("reserver_vente", {
     p_publication: publicationId,
@@ -61,7 +69,7 @@ export async function reserver(_: EtatReservation, fd: FormData): Promise<EtatRe
   });
   if (error) {
     const k = Object.keys(MESSAGES).find((m) => error.message.includes(m));
-    return { erreur: k ? MESSAGES[k] : "La réservation n'a pas pu être enregistrée. Réessayez." };
+    return echec({ erreur: k ? MESSAGES[k] : "La réservation n'a pas pu être enregistrée. Réessayez." });
   }
   const r = (Array.isArray(data) ? data[0] : data) as { reservation_id: string; montant_cents: number };
 
@@ -76,7 +84,7 @@ export async function reserver(_: EtatReservation, fd: FormData): Promise<EtatRe
       .insert({ atelier_id: atelier!.atelier_id, type: "vente_flash", reservation_id: r.reservation_id, montant_cents: r.montant_cents })
       .select("id")
       .single();
-    if (e2 || !p) return { erreur: "Le paiement n'a pas pu être préparé." };
+    if (e2 || !p) return echec({ erreur: "Le paiement n'a pas pu être préparé." });
     paiementId = p.id;
   }
   const { data: pub } = await admin.from("publications").select("titre").eq("id", publicationId).single();
@@ -85,7 +93,7 @@ export async function reserver(_: EtatReservation, fd: FormData): Promise<EtatRe
     url = await ouvrirPaiement({ paiementId: paiementId!, libelle: `${quantite} × ${pub?.titre ?? "Vente flash"}`, email, retour: `/reservation/${r.reservation_id}` });
   } catch (e) {
     await admin.rpc("annuler_paiement", { p_paiement: paiementId, p_session: null, p_statut: "annule" });
-    return { erreur: e instanceof Error ? e.message : "Le paiement n'a pas pu démarrer." };
+    return echec({ erreur: e instanceof Error ? e.message : "Le paiement n'a pas pu démarrer." });
   }
   redirect(url);
 }

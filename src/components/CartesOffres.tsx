@@ -2,14 +2,22 @@ import Link from "next/link";
 import { OFFRES, formaterPrix } from "@/lib/offres";
 import { IcoCheck } from "./icones";
 
-export function CartesOffres({ cta }: { cta: (id: string) => { href: string; libelle: string } | null }) {
+export function CartesOffres({
+  cta,
+  bouton,
+}: {
+  cta?: (id: string) => { href: string; libelle: string } | null;
+  /** Remplace le lien par un élément (formulaire d'abonnement dans l'espace pâtissier). */
+  bouton?: (id: string) => React.ReactNode;
+}) {
   return (
     <div className="offres">
       {OFFRES.map((o) => {
-        const action = cta(o.id);
+        const action = cta?.(o.id) ?? null;
+        const element = bouton?.(o.id);
         return (
           <article key={o.id} className={`offre ${o.vedette ? "vedette" : ""}`} aria-label={`Offre ${o.nom}`}>
-            {o.vedette && <span className="ruban">Le plus choisi</span>}
+            {o.vedette && <span className="ruban">Recommandé</span>}
             {o.aVenir && <span className="ruban" style={{ background: "var(--texte-doux)" }}>À venir</span>}
             <h2 className="centre" style={{ margin: "6px 0 0" }}>{o.nom}</h2>
             <div className="prix">
@@ -23,6 +31,8 @@ export function CartesOffres({ cta }: { cta: (id: string) => { href: string; lib
             </ul>
             {o.aVenir ? (
               <button className="btn btn-secondaire btn-large" disabled aria-disabled="true">Bientôt disponible</button>
+            ) : element ? (
+              element
             ) : action ? (
               <Link href={action.href} className={`btn btn-large ${o.vedette ? "btn-primaire" : "btn-secondaire"}`}>{action.libelle}</Link>
             ) : null}

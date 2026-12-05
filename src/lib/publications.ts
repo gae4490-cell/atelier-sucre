@@ -7,9 +7,13 @@ export const CATEGORIES = [
   "Wedding cake",
   "Cupcakes",
   "Entremets",
+  "Pâtisseries orientales",
+  "Macarons",
+  "Cookies",
   "Tarte",
   "Biscuits",
   "Box gourmande",
+  "Création personnalisée",
   "Autre",
 ] as const;
 

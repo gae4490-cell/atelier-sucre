@@ -1,11 +1,23 @@
 import type { Metadata, Viewport } from "next";
-import type { CSSProperties } from "react";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const fonts = {
-  "--font-serif": "Georgia, serif",
-  "--font-sans": "Arial, sans-serif",
-} as CSSProperties;
+// Polices versionnées dans le dépôt (licence SIL OFL, voir src/app/fonts) : le build ne
+// télécharge rien chez Google, ce qui échouait sur Netlify (voir commit 3a68c0b).
+const serif = localFont({
+  src: "./fonts/playfair-display-latin.woff2",
+  weight: "400 900",
+  variable: "--font-serif",
+  display: "swap",
+  fallback: ["Georgia", "serif"],
+});
+const sans = localFont({
+  src: "./fonts/inter-latin.woff2",
+  weight: "100 900",
+  variable: "--font-sans",
+  display: "swap",
+  fallback: ["Arial", "sans-serif"],
+});
 
 export const metadata: Metadata = {
   title: { default: "Atelier Sucré", template: "%s · Atelier Sucré" },
@@ -19,13 +31,13 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#fbf5ef",
+  themeColor: "#fbf6f1",
   viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" style={fonts}>
+    <html lang="fr" className={`${serif.variable} ${sans.variable}`}>
       <body>{children}</body>
     </html>
   );

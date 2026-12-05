@@ -71,7 +71,12 @@ export async function creerSessionPaiement(o: {
   compteConnecte?: string | null;
 }): Promise<SessionStripe> {
   // Stripe impose 30 min minimum ; la réservation de stock dure 35 min : la session expire avant.
-  const expiresAt = Math.floor(Date.now() / 1000) + 30 * 60 + 30;
+  // L'heure est arrondie à la minute et sert aussi de clé d'idempotence : un double clic
+  // renvoie la même session, mais une nouvelle tentative (session précédente expirée) en
+  // crée une nouvelle. Une clé fixe par paiement faisait échouer toute nouvelle tentative
+  // pendant 24 h (Stripe refuse une clé réutilisée avec d'autres paramètres).
+  const minute = Math.floor(Date.now() / 60_000);
+  const expiresAt = minute * 60 + 31 * 60;
   return appel<SessionStripe>(
     "POST",
     "checkout/sessions",
@@ -90,7 +95,7 @@ export async function creerSessionPaiement(o: {
       },
       line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: o.montantCents, product_data: { name: o.libelle.slice(0, 120) } } }],
     },
-    `paiement-${o.paiementId}`,
+    `paiement-${o.paiementId}-${minute}`,
   );
 }
 
@@ -117,8 +122,17 @@ export function creerSessionAbonnement(o: {
   email?: string;
   urlSucces: string;
   urlAnnulation: string;
+  /** Coupon Stripe de l'offre fondateur (bêta-testeurs). */
+  coupon?: string | null;
+  /** Fin d'une période offerte en cours : la facturation ne commence qu'à cette date. */
+  debutFacturation?: Date | null;
 }) {
   const prix = prixOffre(o.offre);
+  // Stripe exige une fin d'essai au moins 48 h dans le futur.
+  const trialEnd =
+    o.debutFacturation && o.debutFacturation.getTime() > Date.now() + 49 * 3600_000
+      ? Math.floor(o.debutFacturation.getTime() / 1000)
+      : undefined;
   if (!prix) throw new Error(`STRIPE_PRICE_${o.offre.toUpperCase()} manquant`);
   return appel<SessionStripe>("POST", "checkout/sessions", {
     mode: "subscription",
@@ -129,7 +143,8 @@ export function creerSessionAbonnement(o: {
     locale: "fr",
     client_reference_id: o.atelierId,
     metadata: { atelier_id: o.atelierId, offre: o.offre },
-    subscription_data: { metadata: { atelier_id: o.atelierId, offre: o.offre } },
+    subscription_data: { metadata: { atelier_id: o.atelierId, offre: o.offre }, trial_end: trialEnd },
+    discounts: o.coupon ? [{ coupon: o.coupon }] : undefined,
     line_items: [{ price: prix, quantity: 1 }],
   });
 }

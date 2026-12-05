@@ -28,7 +28,7 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname, search } = request.nextUrl;
-  const protege = pathname.startsWith("/espace") || pathname.startsWith("/bienvenue");
+  const protege = pathname.startsWith("/espace") || pathname.startsWith("/bienvenue") || pathname.startsWith("/admin");
 
   if (protege && !user) {
     const redirection = request.nextUrl.clone();
@@ -41,5 +41,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/espace/:path*", "/bienvenue/:path*", "/connexion", "/inscription", "/reinitialiser-mot-de-passe"],
+  matcher: ["/espace/:path*", "/bienvenue/:path*", "/admin", "/admin/:path*", "/connexion", "/inscription", "/reinitialiser-mot-de-passe"],
 };

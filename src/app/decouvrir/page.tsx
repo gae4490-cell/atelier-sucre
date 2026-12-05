@@ -5,9 +5,10 @@ import { urlPublique } from "@/lib/navigation";
 import { CATEGORIES, FORMATS, type TypePublication } from "@/lib/publications";
 import { formaterEuros } from "@/lib/argent";
 import { EntetePublique } from "@/components/EntetePublique";
+import { PiedDePage } from "@/components/PiedDePage";
 import { IcoChevronBas, IcoEpingle, IcoGateau } from "@/components/icones";
 
-export const metadata: Metadata = { title: "Découvrir", description: "Les dernières créations des pâtissiers et pâtissières, près de chez vous." };
+export const metadata: Metadata = { title: "Créations de pâtissiers artisans", description: "Les dernières créations des pâtissiers et pâtissières, près de chez vous : gâteaux d'anniversaire, wedding cakes, cupcakes, ventes flash.", alternates: { canonical: "/decouvrir" } };
 export const dynamic = "force-dynamic";
 
 const LOT = 12;
@@ -55,11 +56,11 @@ export default async function Decouvrir({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <EntetePublique />
+      <EntetePublique actif="decouvrir" />
       <main className="conteneur" style={{ paddingBottom: 40 }}>
-        <h1>Découvrir</h1>
+        <h1 style={{ marginTop: 18 }}>Découvrir les créations</h1>
         <p className="doux" style={{ marginTop: -8 }}>Les dernières créations des ateliers, à commander ou à réserver.</p>
-        <form className="filtres" method="get" style={{ gridTemplateColumns: "1fr 1fr 1fr auto" }}>
+        <form className="filtres filtres-4" method="get">
           <label className="champ">
             <span className="etiquette">Ville</span>
             <span className="saisie">
@@ -134,6 +135,7 @@ export default async function Decouvrir({ searchParams }: { searchParams: Promis
           </div>
         )}
       </main>
+      <PiedDePage />
     </>
   );
 }

@@ -20,8 +20,10 @@ select public.suggerer_slug('atelier-a') as suggestion \gset
 select pg_temp.verifier(:'suggestion' = 'atelier-a-2', 'suggestion de lien : ' || :'suggestion');
 select public.creer_atelier('Les gâteaux de Sarah','les-gateaux-de-sarah','sarah@test.fr') as s_id \gset
 update public.ateliers set publie = true, ville = 'Lyon', zone_retrait = 'Lyon 7e' where id = :'s_id';
-select pg_temp.verifier(public.offre_active(:'s_id') = 'essentiel', 'offre par défaut');
+select pg_temp.verifier(public.offre_active(:'s_id') = 'gratuit', 'offre par défaut (migration 4)');
 reset role;
+-- La suite du scénario a été écrite pour l'offre Essentiel (avant l'offre Gratuit).
+update public.abonnements set offre = 'essentiel', statut = 'actif' where atelier_id = :'s_id';
 
 -- Lien modifié après publication : l'ancien est conservé et réservé
 set role authenticated;
@@ -217,7 +219,7 @@ select pg_temp.verifier(public.stock_restant(:'v2') = 1, 'stock libéré après 
 select reservation_id as rpend from public.reserver_vente(:'v1', :'cr1', 2, 'Engagée', 'e@test.fr', '336', null, gen_random_uuid()) \gset
 insert into public.paiements (atelier_id, type, reservation_id, montant_cents, checkout_session_id) values (:'s_id', 'vente_flash', :'rpend', 3600, 'cs_pend');
 update public.abonnements set offre = 'pro', statut = 'annule', fin_acces = now() - interval '1 minute' where atelier_id = :'s_id';
-select pg_temp.verifier(public.offre_active(:'s_id') = 'essentiel', 'retour en Essentiel');
+select pg_temp.verifier(public.offre_active(:'s_id') = 'gratuit', 'retour en Gratuit (migration 4)');
 select pg_temp.erreur(format('select * from public.reserver_vente(%L, %L, 1, ''Nouvelle'', ''n@test.fr'', ''336'', null, gen_random_uuid())', :'v1', :'cr1'), 'vente_suspendue');
 select pg_temp.verifier((select resultat from public.confirmer_paiement(null, 'cs_pend', null, 3600)) = 'confirme', 'paiement engagé honoré');
 select pg_temp.verifier(public.stock_restant(:'v1') = 9, 'stock 9 après paiement engagé');
@@ -226,7 +228,8 @@ set role authenticated;
 select set_config('request.jwt.claim.sub','33333333-3333-3333-3333-333333333333', false);
 insert into public.publications (atelier_id, type, titre, prix_cents, stock_total) values (:'s_id', 'vente_flash', 'Après Pro', 1000, 5) returning id as v3 \gset
 insert into public.creneaux (atelier_id, publication_id, debut, fin) values (:'s_id', :'v3', now() + interval '2 days', now() + interval '2 days 1 hour');
-select pg_temp.erreur(format('update public.publications set statut = ''publiee'' where id = %L', :'v3'), 'offre_pro_requise');
+-- Repassé en Gratuit (migration 4) : la limite d'une publication s'applique avant le contrôle Pro.
+select pg_temp.erreur(format('update public.publications set statut = ''publiee'' where id = %L', :'v3'), 'limite_publication_gratuite');
 select pg_temp.verifier((select count(*) from public.commandes) = 3, 'commandes déjà payées toujours visibles');
 select pg_temp.erreur(format('update public.publications set stock_total = 2 where id = %L', :'v1'), 'stock_inferieur_aux_ventes');
 reset role;

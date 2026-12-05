@@ -10,6 +10,12 @@ const supabaseHost = (() => {
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Permet un build de vérification séparé (NEXT_DIST_DIR=.next-verif) sans écraser
+  // le dossier .next d'un « npm run dev » en cours.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
+  // Un package-lock.json existe aussi dans le dossier utilisateur Windows : on fixe la
+  // racine du projet pour que Next.js ne la devine pas (avertissement au build).
+  outputFileTracingRoot: process.cwd(),
   // Test sur téléphone via le réseau local : autoriser l'IP de l'ordinateur en mode dev
   // (ex. ALLOWED_DEV_ORIGINS=192.168.1.42).
   allowedDevOrigins: (process.env.ALLOWED_DEV_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean),

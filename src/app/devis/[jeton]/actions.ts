@@ -58,7 +58,28 @@ export async function repondre(_: EtatReponse, fd: FormData): Promise<EtatRepons
       }
     }
   }
+  // Acceptation avec acompte : on enchaîne directement sur le paiement (un seul clic pour le client).
+  if (r.statut === "accepte" && r.acompte_cents > 0) {
+    const url = await urlPaiementAcompte(jeton).catch(() => null);
+    if (url) redirect(url);
+  }
   redirect(`/devis/${jeton}`);
+}
+
+/** Prépare (ou réutilise) le paiement de l'acompte et renvoie l'URL de paiement. Montant lu en base. */
+async function urlPaiementAcompte(jeton: string): Promise<string> {
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("preparer_paiement_acompte", { p_jeton_hash: hacherJeton(jeton) });
+  if (error) throw new Error(error.message);
+  const p = (Array.isArray(data) ? data[0] : data) as { paiement_id: string; checkout_url: string | null };
+  if (p.checkout_url) return p.checkout_url;
+  const { data: dv } = await admin.from("devis").select("demandes(email), ateliers(nom)").eq("jeton_hash", hacherJeton(jeton)).single();
+  return ouvrirPaiement({
+    paiementId: p.paiement_id,
+    libelle: `Acompte — ${(dv?.ateliers as unknown as { nom: string } | null)?.nom ?? "Atelier Sucré"}`,
+    email: (dv?.demandes as unknown as { email: string } | null)?.email,
+    retour: `/devis/${jeton}`,
+  });
 }
 
 export async function payerAcompte(_: EtatReponse, fd: FormData): Promise<EtatReponse> {

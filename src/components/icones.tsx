@@ -79,3 +79,9 @@ export const IcoWhatsApp = (p: P) => (
     <path d="M9 8.5c0 3.3 3.2 6.5 6.5 6.5l1-1.6-2-1-1 1c-1.2-.4-2.4-1.6-2.8-2.8l1-1-1-2Z" />
   </Svg>
 );
+export const IcoBouclier = (p: P) => (<Svg {...p}><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6L12 3Z" /><path d="m8.8 12 2.3 2.3 4.2-4.6" /></Svg>);
+export const IcoCamion = (p: P) => (<Svg {...p}><path d="M3 6.5h11v9H3z" /><path d="M14 9.5h3.6l2.9 3.2v2.8H14" /><circle cx="7" cy="17.5" r="1.8" /><circle cx="17" cy="17.5" r="1.8" /></Svg>);
+export const IcoCoeur = (p: P) => (<Svg {...p}><path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10Z" /></Svg>);
+export const IcoPinceau = (p: P) => (<Svg {...p}><path d="M14.5 4.5 19.5 9.5 10 19H5v-5l9.5-9.5Z" /><path d="m12.5 6.5 5 5" /></Svg>);
+export const IcoCadeau = (p: P) => (<Svg {...p}><rect x="3.5" y="8.5" width="17" height="4" rx="1" /><path d="M5 12.5V20h14v-7.5M12 8.5V20" /><path d="M12 8.5S10.8 4 8.3 4a2.2 2.2 0 0 0 0 4.5H12Zm0 0S13.2 4 15.7 4a2.2 2.2 0 0 1 0 4.5H12Z" /></Svg>);
+export const IcoBouclierAdmin = (p: P) => (<Svg {...p}><path d="M12 3 5 6v5.5c0 4.3 3 7.8 7 9.5 4-1.7 7-5.2 7-9.5V6l-7-3Z" /><circle cx="12" cy="10.5" r="2.2" /><path d="M8.8 16a3.6 3.6 0 0 1 6.4 0" /></Svg>);

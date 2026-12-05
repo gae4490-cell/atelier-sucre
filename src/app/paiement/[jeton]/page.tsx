@@ -55,6 +55,9 @@ export default async function PaiementSolde({
         </div>
         {sp.erreur && <div className="alerte alerte-erreur">Le paiement n&apos;a pas pu démarrer. Réessayez.</div>}
         {sp.paiement === "annule" && <div className="alerte alerte-info">Paiement annulé : rien n&apos;a été débité.</div>}
+        {sp.paiement === "retour" && p.statut === "en_attente" && (
+          <div className="alerte alerte-info" role="status">Paiement en cours de confirmation… actualisez la page dans quelques secondes avant de payer à nouveau.</div>
+        )}
         {p.statut === "en_attente" ? (
           <form action={payer}><BoutonEnvoi enCours="Ouverture…">Payer {formaterEuros(p.montant_cents)}</BoutonEnvoi></form>
         ) : p.statut !== "paye" ? (

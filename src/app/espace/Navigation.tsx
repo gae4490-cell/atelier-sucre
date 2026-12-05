@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  IcoBoutique, IcoCalendrier, IcoCarte, IcoCloche, IcoDocument, IcoPhoto, IcoMail, IcoMaison, IcoMenu, IcoSac,
+  IcoBoutique, IcoBulle, IcoCalendrier, IcoCarte, IcoCloche, IcoDocument, IcoPhoto, IcoMail, IcoMaison, IcoMenu, IcoSac,
 } from "@/components/icones";
 
 type Lien = { href: string; libelle: string; icone: React.ReactNode; exact?: boolean; bientot?: boolean };
@@ -20,6 +20,7 @@ export function NavLaterale({ nouvelles, nonLues }: { nouvelles: number; nonLues
     { href: "/espace/vitrine", libelle: "Ma vitrine", icone: <IcoBoutique /> },
     { href: "/espace/notifications", libelle: "Notifications", icone: <IcoCloche />, compteur: nonLues },
     { href: "/espace/abonnement", libelle: "Mon abonnement", icone: <IcoCarte /> },
+    { href: "/espace/retours", libelle: "Retours et bugs", icone: <IcoBulle /> },
   ];
   return (
     <nav className="pile" style={{ gap: 4 }}>
@@ -46,7 +47,7 @@ export function NavMobile({ nouvelles }: { nouvelles: number }) {
     { href: "/espace/calendrier", libelle: "Planning", icone: <IcoCalendrier taille={24} /> },
     { href: "/espace/menu", libelle: "Plus", icone: <IcoMenu taille={24} /> },
   ];
-  const sousMenu = ["/espace/vitrine", "/espace/notifications", "/espace/abonnement", "/espace/menu", "/espace/devis", "/espace/commandes"];
+  const sousMenu = ["/espace/vitrine", "/espace/notifications", "/espace/abonnement", "/espace/menu", "/espace/devis", "/espace/commandes", "/espace/retours"];
   return (
     <nav className="nav-mobile" aria-label="Navigation">
       {liens.map((l) => {

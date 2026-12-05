@@ -23,7 +23,7 @@ Prérequis : Node.js 20.9+, un projet Supabase (gratuit). Stripe et Resend sont 
 npm install
 cp .env.example .env.local        # renseigner au minimum les 3 valeurs Supabase
 npx supabase link --project-ref VOTRE_REF
-npx supabase db push              # applique les 3 migrations (les données existantes sont conservées)
+npx supabase db push              # applique les migrations de supabase/migrations (les données existantes sont conservées)
 npm run seed                      # données fictives : Sarah (Pro simulé), Lina, vente flash, atelier témoin
 npm run dev                       # http://localhost:3000
 ```

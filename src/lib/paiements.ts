@@ -91,6 +91,23 @@ export async function confirmerEtNotifier(o: {
 
 export async function annulerPaiement(o: { paiementId?: string; sessionId?: string; statut?: "expire" | "echoue" | "annule" }) {
   const admin = createAdminClient();
+  // Lien de solde : une session Stripe expirée (client qui n'a pas payé dans les 30 min)
+  // ne doit pas rendre le lien envoyé par le pâtissier inutilisable. On oublie seulement
+  // la session : la prochaine visite en ouvrira une nouvelle.
+  if ((o.statut ?? "expire") === "expire") {
+    const requete = admin.from("paiements").select("id, type, statut");
+    const { data: p } = await (o.sessionId ? requete.eq("checkout_session_id", o.sessionId) : requete.eq("id", o.paiementId ?? "")).maybeSingle();
+    if (p?.type === "solde") {
+      if (p.statut === "en_attente") {
+        await admin
+          .from("paiements")
+          .update({ checkout_session_id: null, checkout_url: null, checkout_expire_le: null })
+          .eq("id", p.id)
+          .eq("statut", "en_attente");
+      }
+      return;
+    }
+  }
   await admin.rpc("annuler_paiement", { p_paiement: o.paiementId ?? null, p_session: o.sessionId ?? null, p_statut: o.statut ?? "expire" });
 }
 

@@ -40,7 +40,8 @@ export default async function PaiementSimule({
   }
   async function abandonner() {
     "use server";
-    await annulerPaiement({ paiementId: id, statut: "annule" });
+    // Comme l'annulation sur Stripe : un lien de solde reste utilisable après un abandon.
+    if (p!.type !== "solde") await annulerPaiement({ paiementId: id, statut: "annule" });
     const sep = chemin.includes("?") ? "&" : "?";
     redirect(`${chemin}${sep}paiement=annule`);
   }

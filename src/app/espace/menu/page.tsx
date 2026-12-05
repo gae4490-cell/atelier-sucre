@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { exigerAtelier } from "@/lib/atelier";
-import { IcoBoutique, IcoCalendrier, IcoPhoto, IcoCarte, IcoChevronDroit, IcoCloche, IcoDocument, IcoSac, IcoSortie } from "@/components/icones";
+import { IcoBoutique, IcoBulle, IcoCalendrier, IcoPhoto, IcoCarte, IcoChevronDroit, IcoCloche, IcoDocument, IcoSac, IcoSortie } from "@/components/icones";
 
 export const metadata: Metadata = { title: "Paramètres" };
 
@@ -15,6 +15,7 @@ export default async function Menu() {
     { href: "/espace/publications", libelle: "Mes publications", icone: <IcoPhoto /> },
     { href: "/espace/commandes", libelle: "Commandes", icone: <IcoSac /> },
     { href: "/espace/abonnement", libelle: "Mon abonnement", icone: <IcoCarte /> },
+    { href: "/espace/retours", libelle: "Retours et bugs", icone: <IcoBulle /> },
   ];
   return (
     <>

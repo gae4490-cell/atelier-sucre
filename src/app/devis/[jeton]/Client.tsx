@@ -3,19 +3,19 @@
 import { useActionState } from "react";
 import { payerAcompte, repondre } from "./actions";
 import { BoutonEnvoi, MessageEtat } from "@/components/ui";
-import { IcoCarte, IcoCheck } from "@/components/icones";
+import { IcoCadenas, IcoCarte, IcoCheck } from "@/components/icones";
 
-export function BoutonsReponse({ jeton, acompte }: { jeton: string; acompte: number }) {
+export function BoutonsReponse({ jeton, acompte, montantAcompte }: { jeton: string; acompte: number; montantAcompte: string }) {
   const [etat, action] = useActionState(repondre, null);
   return (
     <form action={action} className="pile">
       <input type="hidden" name="jeton" value={jeton} />
       <MessageEtat etat={etat} />
-      <BoutonEnvoi name="decision" value="accepter" enCours="Enregistrement…">
-        <IcoCheck /> {acompte > 0 ? "Accepter le devis" : "Accepter et confirmer la commande"}
+      <BoutonEnvoi name="decision" value="accepter" enCours={acompte > 0 ? "Ouverture du paiement…" : "Enregistrement…"}>
+        {acompte > 0 ? <><IcoCadenas /> Accepter le devis et payer l&apos;acompte ({montantAcompte})</> : <><IcoCheck /> Accepter et confirmer la commande</>}
       </BoutonEnvoi>
       <BoutonEnvoi name="decision" value="refuser" className="btn btn-fantome btn-large" enCours="Enregistrement…">
-        Refuser
+        Refuser ce devis
       </BoutonEnvoi>
     </form>
   );

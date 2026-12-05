@@ -6,10 +6,11 @@ import { lienVitrine, urlPublique } from "@/lib/navigation";
 import { IcoGateau } from "@/components/icones";
 import { EtapeApercu, EtapeCreation, EtapeProfil, EtapePublication } from "./Etapes";
 import { createClient } from "@/lib/supabase/server";
+import { messageErreurBeta } from "@/lib/beta-calcul";
 
 export const metadata: Metadata = { title: "Bienvenue" };
 
-export default async function PageBienvenue({ searchParams }: { searchParams: Promise<{ etape?: string }> }) {
+export default async function PageBienvenue({ searchParams }: { searchParams: Promise<{ etape?: string; code?: string; raison?: string }> }) {
   const { user } = await exigerUtilisateur();
   const atelier = await atelierCourant();
   const sp = await searchParams;
@@ -53,6 +54,16 @@ export default async function PageBienvenue({ searchParams }: { searchParams: Pr
           })}
         </ol>
 
+        {sp.code === "ok" && (
+          <div className="alerte alerte-succes" role="status">
+            Votre code d&apos;invitation est activé : l&apos;offre est offerte sans carte bancaire. Détails dans <Link href="/espace/abonnement">Mon abonnement</Link>.
+          </div>
+        )}
+        {sp.code === "refuse" && (
+          <div className="alerte alerte-ambre" role="status">
+            Votre code d&apos;invitation n&apos;a pas pu être activé : {messageErreurBeta(sp.raison)} Vous pourrez réessayer depuis <Link href="/espace/abonnement">Mon abonnement</Link>.
+          </div>
+        )}
         {etape === 2 && <EtapeCreation emailParDefaut={user.email ?? ""} />}
         {etape === 3 && atelier && (
           <EtapeProfil

@@ -5,8 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { env } from "@/lib/env";
 import { cheminSur } from "@/lib/navigation";
 import { emailValide } from "@/lib/validation";
+import { normaliserCode } from "@/lib/beta-calcul";
 
-export type EtatAuth = { erreur?: string; succes?: string; email?: string; nonVerifie?: boolean } | null;
+export type EtatAuth = { erreur?: string; succes?: string; email?: string; code?: string; nonVerifie?: boolean } | null;
 
 const MDP_MIN = 8;
 
@@ -34,15 +35,19 @@ export async function connexion(_: EtatAuth, fd: FormData): Promise<EtatAuth> {
 export async function inscription(_: EtatAuth, fd: FormData): Promise<EtatAuth> {
   const email = lireEmail(fd);
   const password = String(fd.get("password") ?? "");
-  if (!emailValide(email)) return { erreur: "Cette adresse e-mail semble incorrecte.", email };
-  if (password.length < MDP_MIN) return { erreur: `Le mot de passe doit contenir au moins ${MDP_MIN} caractères.`, email };
-  if (fd.get("cgu") !== "on") return { erreur: "Acceptez les conditions du pilote pour continuer.", email };
+  const saisieCode = String(fd.get("code_invitation") ?? "").trim();
+  const code = saisieCode ? normaliserCode(saisieCode) : null;
+  if (!emailValide(email)) return { erreur: "Cette adresse e-mail semble incorrecte.", email, code: saisieCode };
+  if (saisieCode && !code) return { erreur: "Le code d'invitation ne contient que des lettres, des chiffres et des tirets.", email, code: saisieCode };
+  if (password.length < MDP_MIN) return { erreur: `Le mot de passe doit contenir au moins ${MDP_MIN} caractères.`, email, code: saisieCode };
+  if (fd.get("cgu") !== "on") return { erreur: "Acceptez les conditions du pilote pour continuer.", email, code: saisieCode };
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: `${env.siteUrl}/auth/confirm?suivant=/bienvenue` },
+    // Le code n'est qu'une indication : il est vérifié en base à la création de l'atelier.
+    options: { emailRedirectTo: `${env.siteUrl}/auth/confirm?suivant=/bienvenue`, data: code ? { code_invitation: code } : undefined },
   });
   if (error) {
     if (error.code === "weak_password") return { erreur: "Ce mot de passe est trop simple. Choisissez-en un plus long.", email };

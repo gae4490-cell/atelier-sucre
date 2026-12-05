@@ -7,7 +7,9 @@ import { modePaiement } from "@/lib/stripe";
 import { formaterEuros } from "@/lib/argent";
 import { aujourdhuiA, formaterDateCourte } from "@/lib/validation";
 import { urlPublique } from "@/lib/navigation";
-import { IcoCalendrier, IcoCheck, IcoEtincelle, IcoGateau, IcoPersonnes } from "@/components/icones";
+import Link from "next/link";
+import { IcoBouclier, IcoCadenas, IcoCalendrier, IcoCarte, IcoCheck, IcoChevronBas, IcoDocument, IcoEpingle, IcoEtincelle, IcoGateau, IcoPersonnes, IcoSac } from "@/components/icones";
+import { EtapesCommande } from "@/components/EtapesCommande";
 import { BoutonsReponse, BoutonPayer } from "./Client";
 
 export const metadata: Metadata = { title: "Votre devis", robots: { index: false, follow: false } };
@@ -34,7 +36,7 @@ export default async function DevisClient({
     .maybeSingle();
   if (!dv) notFound();
   const [{ data: atelier }, { data: d }, { data: cmd }] = await Promise.all([
-    admin.from("ateliers").select("nom, logo_path, fuseau, zone_retrait, contact_public").eq("id", dv.atelier_id).single(),
+    admin.from("ateliers").select("nom, slug, ville, logo_path, fuseau, zone_retrait, contact_public").eq("id", dv.atelier_id).single(),
     admin.from("demandes").select("prenom, theme, nb_parts, date_souhaitee, photo_path").eq("id", dv.demande_id).single(),
     admin.from("commandes_suivi").select("id, paye_cents, reste_cents, statut").eq("devis_id", dv.id).maybeSingle(),
   ]);
@@ -43,73 +45,123 @@ export default async function DevisClient({
   const expire = dv.statut === "expire" || ((dv.statut === "envoye" || (dv.statut === "accepte" && !cmd)) && dv.valide_jusqu && dv.valide_jusqu < aujourdhui);
   const quand = [dv.date_retrait && formaterDateCourte(dv.date_retrait), dv.heure_retrait].filter(Boolean).join(", ");
 
+  const acompteRecu = !!cmd && dv.acompte_cents > 0 && cmd.paye_cents >= dv.acompte_cents;
+  const confirme = !!cmd && (acompteRecu || dv.acompte_cents === 0);
+  const etape = confirme ? 4 : dv.statut === "accepte" ? 2 : 1;
+  const pctAcompte = dv.total_cents > 0 ? Math.round((dv.acompte_cents / dv.total_cents) * 100) : 0;
+  const logo = urlPublique(atelier?.logo_path);
+  const libelleMode = dv.mode === "livraison" ? "Livraison" : "Retrait";
+
   const entete = (
-    <div className="centre" style={{ padding: "26px 0 10px" }}>
-      <span className="logo-marque" style={{ justifyContent: "center" }}><IcoGateau taille={30} /> {atelier?.nom}</span>
-      <div className="doux" style={{ letterSpacing: "0.2em", fontSize: "0.7rem", textTransform: "uppercase" }}>Gâteaux sur mesure</div>
+    <header className="centre" style={{ padding: "22px 0 8px" }}>
+      <span className="logo-marque" style={{ justifyContent: "center", fontSize: "1.3rem" }}><IcoGateau taille={28} /> Atelier Sucré</span>
+    </header>
+  );
+
+  const carteAtelier = (
+    <div className="recap-atelier">
+      <span className="avatar">{logo ? <img src={logo} alt="" /> : <IcoGateau />}</span>
+      <div style={{ minWidth: 0 }}>
+        <div className="nom">{atelier?.nom}</div>
+        <div className="petit doux rangee" style={{ gap: 4 }}>
+          Pâtisserie artisanale{atelier?.ville && <> · <IcoEpingle taille={14} /> {atelier.ville}</>}
+        </div>
+        {atelier?.contact_public && <div className="petit" style={{ overflowWrap: "anywhere" }}>Contact : {atelier.contact_public}</div>}
+      </div>
+      {atelier?.slug && <Link href={`/p/${atelier.slug}`} className="btn btn-fantome btn-petit" style={{ background: "var(--blanc)" }}>Voir la vitrine</Link>}
     </div>
   );
 
-  // Écran « Acompte reçu » (maquette)
-  if (cmd && dv.acompte_cents > 0 && cmd.paye_cents >= dv.acompte_cents) {
+  // Écran de confirmation (acompte reçu ou commande sans acompte)
+  if (acompteRecu) {
     return (
-      <main className="conteneur-etroit" style={{ paddingBottom: 40 }}>
+      <main className="conteneur-etroit" style={{ paddingBottom: 40, maxWidth: 620 }}>
         {entete}
-        <section className="centre">
+        <EtapesCommande courante={4} />
+        <section className="carte-arche">
           <span className="rond-icone" style={{ background: "var(--prune)", color: "#fff" }}><IcoCheck taille={44} /></span>
-          <h1 style={{ fontSize: "2.4rem" }}>{cmd.reste_cents === 0 ? "Commande réglée" : "Acompte reçu"}</h1>
+          <h1 style={{ fontSize: "2.2rem" }}>{cmd!.reste_cents === 0 ? "Commande réglée" : "Acompte reçu"}</h1>
+          <p className="carte-rose serif" style={{ fontSize: "1.9rem", color: "var(--prune-fonce)", margin: "0 0 14px" }}>{formaterEuros(cmd!.paye_cents)} payés</p>
+          <div className="lignes-prix" style={{ textAlign: "left" }}>
+            <div><span>Total de la commande</span><strong>{formaterEuros(dv.total_cents)}</strong></div>
+            <div><span>Déjà payé</span><strong style={{ color: "var(--vert)" }}>− {formaterEuros(cmd!.paye_cents)}</strong></div>
+          </div>
+          <div className="total-ligne"><strong>Reste à payer</strong><strong>{formaterEuros(cmd!.reste_cents)}</strong></div>
+          {quand && <p className="ligne-icone" style={{ justifyContent: "center" }}><IcoCalendrier taille={18} /> {libelleMode} : {quand}</p>}
+          {dv.mode !== "livraison" && atelier?.zone_retrait && <p className="ligne-icone" style={{ justifyContent: "center" }}><IcoEpingle taille={18} /> {atelier.zone_retrait}</p>}
+          <p className="btn btn-primaire btn-large" style={{ marginTop: 10 }} role="status"><IcoCheck /> Commande confirmée</p>
+          <p className="doux petit" style={{ margin: "10px 0 0" }}>Un e-mail de confirmation vous a été envoyé.</p>
         </section>
-        <div className="carte-rose centre serif" style={{ fontSize: "2.2rem", color: "var(--prune-fonce)", marginBottom: 14 }}>{formaterEuros(cmd.paye_cents)} payés</div>
-        <section className="carte pile" style={{ gap: 10 }}>
-          <div className="rangee espace-entre"><span>Total de la commande</span><strong>{formaterEuros(dv.total_cents)}</strong></div>
-          <div className="rangee espace-entre"><span>Déjà payé ✓</span><strong style={{ color: "var(--vert)" }}>− {formaterEuros(cmd.paye_cents)}</strong></div>
-          <div className="carte-rose rangee espace-entre" style={{ padding: "10px 14px" }}><strong>Reste à payer</strong><strong className="serif" style={{ fontSize: "1.5rem" }}>{formaterEuros(cmd.reste_cents)}</strong></div>
-          {quand && <p className="ligne-icone" style={{ margin: 0 }}><IcoCalendrier taille={18} /> {dv.mode === "livraison" ? "Livraison" : "Retrait"} : {quand}</p>}
-          {dv.modalites && <p className="petit doux" style={{ margin: 0, whiteSpace: "pre-line" }}>{dv.modalites}</p>}
-        </section>
-        <p className="btn btn-primaire btn-large" style={{ marginTop: 18 }} role="status"><IcoCheck /> Commande confirmée</p>
-        <p className="centre doux petit">Un e-mail de confirmation vous a été envoyé.</p>
+        {carteAtelier}
       </main>
     );
   }
 
   return (
-    <main className="conteneur-etroit" style={{ paddingBottom: 40 }}>
+    <main className="conteneur-etroit" style={{ paddingBottom: 40, maxWidth: 620 }}>
       {entete}
-      <h1 className="centre"><span className="souligne-rose">Votre devis</span></h1>
+      <EtapesCommande courante={etape as 1 | 2 | 4} />
       {sp.paiement === "annule" && <div className="alerte alerte-info" role="status">Paiement annulé : rien n&apos;a été débité. Vous pouvez réessayer.</div>}
       {sp.paiement === "retour" && !cmd && <div className="alerte alerte-info" role="status">Paiement en cours de confirmation… actualisez la page dans quelques secondes.</div>}
 
-      <section className="carte" style={{ padding: 0, overflow: "hidden" }}>
-        <div className="photo photo-large" style={{ borderRadius: 0 }}>
-          {photo ? <img src={photo} alt="Votre inspiration" /> : atelier?.logo_path ? <img src={urlPublique(atelier.logo_path) ?? ""} alt="" /> : <IcoGateau taille={48} />}
-        </div>
-        <div style={{ padding: 18 }}>
-          <h2 className="rangee" style={{ fontSize: "1.3rem", gap: 8 }}><IcoGateau /> Gâteau sur mesure</h2>
-          <p style={{ whiteSpace: "pre-line" }}>{dv.description}</p>
-          <div className="pile" style={{ gap: 6 }}>
-            {d?.theme && <span className="ligne-icone"><IcoEtincelle taille={18} /> Thème : {d.theme}</span>}
-            {d && <span className="ligne-icone"><IcoPersonnes taille={18} /> {d.nb_parts} parts</span>}
-            {quand && <span className="ligne-icone"><IcoCalendrier taille={18} /> {dv.mode === "livraison" ? "Livraison" : "Retrait"} : {quand}</span>}
+      <section className="carte">
+        <div className="recap-produit">
+          <div className="photo">
+            {photo ? <img src={photo} alt="Votre photo d'inspiration" /> : logo ? <img src={logo} alt="" /> : <IcoGateau taille={48} />}
           </div>
-          {dv.modalites && <p className="petit doux" style={{ whiteSpace: "pre-line", marginTop: 10 }}>{dv.modalites}</p>}
-          <hr style={{ border: 0, borderTop: "1px solid var(--bordure)", margin: "16px 0" }} />
-          <div className="rangee espace-entre"><strong style={{ fontSize: "1.2rem" }}>Total</strong><strong className="serif" style={{ fontSize: "1.9rem", color: "var(--prune-fonce)" }}>{formaterEuros(dv.total_cents)}</strong></div>
-          {dv.acompte_cents > 0 && (
-            <>
-              <div className="rangee espace-entre doux"><span>Acompte à la commande</span><span>{formaterEuros(dv.acompte_cents)}</span></div>
-              <div className="rangee espace-entre doux"><span>Solde à régler ensuite</span><span>{formaterEuros(dv.total_cents - dv.acompte_cents)}</span></div>
-            </>
-          )}
-          {dv.valide_jusqu && <p className="petit doux" style={{ margin: "8px 0 0" }}>Valable jusqu&apos;au {formaterDateCourte(dv.valide_jusqu)}</p>}
+          <div>
+            <h1 style={{ fontSize: "1.6rem", marginBottom: 10 }}>{d?.theme ? `Gâteau « ${d.theme} »` : "Gâteau sur mesure"}</h1>
+            <div className="pile" style={{ gap: 6 }}>
+              {d && <span className="ligne-icone"><IcoPersonnes taille={18} /> {d.nb_parts} parts</span>}
+              {quand && <span className="ligne-icone"><IcoCalendrier taille={18} /> {libelleMode} : {quand}</span>}
+              {d?.theme && <span className="ligne-icone"><IcoEtincelle taille={18} /> Thème : {d.theme}</span>}
+            </div>
+          </div>
         </div>
+        {carteAtelier}
       </section>
 
-      <div style={{ marginTop: 18 }}>
+      <section className="carte" style={{ marginTop: 16 }}>
+        <div className="rangee espace-entre" style={{ marginBottom: 8 }}>
+          <h2 style={{ fontSize: "1.35rem", margin: 0 }}>Récapitulatif du devis</h2>
+          {dv.valide_jusqu && !expire && <span className="badge badge-rose">Valable jusqu&apos;au {formaterDateCourte(dv.valide_jusqu)}</span>}
+        </div>
+        <p style={{ whiteSpace: "pre-line" }}>{dv.description}</p>
+        <div className="lignes-prix">
+          <div><span>Prestation (gâteau sur mesure{d ? `, ${d.nb_parts} parts` : ""})</span><span>{formaterEuros(dv.total_cents)}</span></div>
+          <div className="petit doux"><span>Frais de service Atelier Sucré</span><span>Aucun</span></div>
+        </div>
+        <div className="total-ligne"><strong>Total de la commande</strong><strong>{formaterEuros(dv.total_cents)}</strong></div>
+        {dv.acompte_cents > 0 ? (
+          <div className="echeancier">
+            <div><IcoCarte /><span><strong>Acompte ({pctAcompte} %)</strong><br /><span className="petit doux">À payer en ligne pour confirmer</span></span><span className="montant">{formaterEuros(dv.acompte_cents)}</span></div>
+            <div><IcoSac /><span><strong>Solde restant</strong><br /><span className="petit doux">À régler au {dv.mode === "livraison" ? "moment de la livraison" : "retrait"} ou par lien de paiement</span></span><span className="montant">{formaterEuros(dv.total_cents - dv.acompte_cents)}</span></div>
+          </div>
+        ) : (
+          <p className="petit doux" style={{ margin: 0 }}>Aucun acompte demandé : le règlement se fait directement avec le pâtissier.</p>
+        )}
+      </section>
+
+      <div className="garanties">
+        {modePaiement() === "stripe" && <div><IcoCadenas taille={20} /> Paiement sécurisé par Stripe</div>}
+        <div><IcoBouclier taille={20} /> Aucune donnée bancaire stockée par Atelier Sucré</div>
+        <div><IcoDocument taille={20} /> Montants vérifiés par le serveur</div>
+      </div>
+
+      <details className="conditions">
+        <summary><IcoDocument taille={20} /> Conditions de commande et d&apos;annulation <IcoChevronBas className="chev" taille={18} /></summary>
+        {dv.modalites ? <p>{dv.modalites}</p> : <p className="doux">Le pâtissier n&apos;a pas précisé de conditions particulières.</p>}
+        <p className="petit"><Link href="/annulation-remboursement">Annulation et remboursement : ce qu&apos;il faut savoir</Link></p>
+      </details>
+
+      <div>
         {expire ? (
           <div className="alerte alerte-ambre" role="status">Ce devis a expiré : il ne peut plus être accepté ni payé. {atelier?.contact_public && `Contact : ${atelier.contact_public}`}</div>
         ) : dv.statut === "envoye" ? (
-          <BoutonsReponse jeton={jeton} acompte={dv.acompte_cents} />
+          <>
+            {modePaiement() === "simulation" && dv.acompte_cents > 0 && <p className="bandeau-apercu" style={{ borderRadius: 12, marginBottom: 10 }}>Mode test : paiement simulé, aucune carte débitée.</p>}
+            <BoutonsReponse jeton={jeton} acompte={dv.acompte_cents} montantAcompte={formaterEuros(dv.acompte_cents)} />
+          </>
         ) : dv.statut === "accepte" && !cmd ? (
           <>
             {modePaiement() === "simulation" && <p className="bandeau-apercu" style={{ borderRadius: 12, marginBottom: 10 }}>Mode test : paiement simulé, aucune carte débitée.</p>}

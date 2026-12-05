@@ -6,6 +6,7 @@ import { exigerAtelier, exigerUtilisateur } from "@/lib/atelier";
 import { nettoyer, dateValide, emailValide } from "@/lib/validation";
 import { slugifier, verifierSlug } from "@/lib/slug";
 import { UUID_RE } from "@/lib/navigation";
+import { messageErreurBeta, normaliserCode } from "@/lib/beta-calcul";
 
 export type EtatForm = { erreur?: string; succes?: string } | null;
 
@@ -67,8 +68,16 @@ export async function creerAtelier(_: EtatForm, fd: FormData): Promise<EtatForm>
     }
     if (!error.message.includes("atelier_existant")) return { erreur: "La création n'a pas abouti. Réessayez." };
   }
+  // Code d'invitation saisi à l'inscription : activé maintenant (contrôles en base).
+  const code = normaliserCode(user.user_metadata?.code_invitation);
+  let suite = "";
+  if (code && !error) {
+    const { error: errCode } = await supabase.rpc("activer_code_beta", { p_code: code });
+    // Seule la clé d'erreur passe dans l'URL ; le texte affiché vient de messageErreurBeta.
+    suite = errCode ? `&code=refuse&raison=${encodeURIComponent(errCode.message.slice(0, 60))}` : "&code=ok";
+  }
   revalidatePath("/", "layout");
-  redirect("/bienvenue?etape=3");
+  redirect(`/bienvenue?etape=3${suite}`);
 }
 
 export async function enregistrerProfilBienvenue(_: EtatForm, fd: FormData): Promise<EtatForm> {
